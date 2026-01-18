@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A股交易模拟器</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- 左侧：K线区域 -->
+        <section class="kline-section">
+            <div class="section-header">
+                <h2>K线图</h2>
+                <label class="toggle-label">
+                    <input type="checkbox" id="toggleColorMode" checked>
+                    <span>红涨绿跌</span>
+                </label>
+                <span class="price-info" id="currentPrice">--</span>
+            </div>
+            <canvas id="klineCanvas"></canvas>
+            <canvas id="volumeCanvas"></canvas>
+        </section>
+
+        <!-- 中间：盘口区域 -->
+        <section class="orderbook-section">
+            <div class="section-header">
+                <h2>盘口</h2>
+                <label class="toggle-label">
+                    <input type="checkbox" id="toggle10Levels">
+                    <span>10档</span>
+                </label>
+            </div>
+
+            <div class="orderbook-container">
+                <div class="orderbook-header">
+                    <span>档位</span>
+                    <span>价格</span>
+                    <span>数量</span>
+                </div>
+                <div id="askLevels" class="ask-levels"></div>
+                <div class="orderbook-divider"></div>
+                <div id="bidLevels" class="bid-levels"></div>
+            </div>
+
+            <div class="stats-container">
+                <div class="stat-row">
+                    <span class="stat-label">外盘</span>
+                    <span class="stat-value buy" id="outerVolume">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">内盘</span>
+                    <span class="stat-value sell" id="innerVolume">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">换手率</span>
+                    <span class="stat-value" id="turnoverRate">0.00%</span>
+                </div>
+            </div>
+
+            <div class="trades-container">
+                <div class="trades-header">
+                    <span>时间</span>
+                    <span>价格</span>
+                    <span>手数</span>
+                    <span>金额</span>
+                    <span>笔数</span>
+                </div>
+                <div id="tradesList" class="trades-list"></div>
+            </div>
+        </section>
+
+        <!-- 右侧：参数调整区域 -->
+        <section class="controls-section">
+            <div class="section-header">
+                <h2>参数设置</h2>
+            </div>
+
+            <div class="param-group compact">
+                <div class="group-header">
+                    <h3>对手价买单（主动买）</h3>
+                    <div class="order-stats">
+                        <span>挂:<span id="activeBuyOrdered">0</span></span>
+                        <span>成:<span id="activeBuyFilled">0</span></span>
+                        <span>撤:<span id="activeBuyCanceled">0</span></span>
+                    </div>
+                </div>
+                <div class="param-row inline-slider">
+                    <label>激进度</label>
+                    <span class="slider-label">1档</span>
+                    <input type="range" id="activeBuyAggression" min="1" max="10" value="1">
+                    <span class="slider-label">扫货</span>
+                    <span class="slider-value" id="activeBuyAggressionVal">1</span>
+                </div>
+                <div class="param-row dual">
+                    <label>速度</label>
+                    <input type="number" id="activeBuyRate" value="3" min="0" step="0.1">
+                    <label>波动</label>
+                    <input type="number" id="activeBuyRateVariance" value="30" min="0" max="100">
+                </div>
+                <div class="param-row dual">
+                    <label>撤单</label>
+                    <input type="number" id="activeBuyCancelRate" value="1" min="0">
+                    <label>波动</label>
+                    <input type="number" id="activeBuyCancelVariance" value="30" min="0" max="100">
+                </div>
+            </div>
+
+            <div class="param-group compact">
+                <div class="group-header">
+                    <h3>对手价卖单（主动卖）</h3>
+                    <div class="order-stats">
+                        <span>挂:<span id="activeSellOrdered">0</span></span>
+                        <span>成:<span id="activeSellFilled">0</span></span>
+                        <span>撤:<span id="activeSellCanceled">0</span></span>
+                    </div>
+                </div>
+                <div class="param-row inline-slider">
+                    <label>激进度</label>
+                    <span class="slider-label">1档</span>
+                    <input type="range" id="activeSellAggression" min="1" max="10" value="1">
+                    <span class="slider-label">扫货</span>
+                    <span class="slider-value" id="activeSellAggressionVal">1</span>
+                </div>
+                <div class="param-row dual">
+                    <label>速度</label>
+                    <input type="number" id="activeSellRate" value="3" min="0" step="0.1">
+                    <label>波动</label>
+                    <input type="number" id="activeSellRateVariance" value="30" min="0" max="100">
+                </div>
+                <div class="param-row dual">
+                    <label>撤单</label>
+                    <input type="number" id="activeSellCancelRate" value="1" min="0">
+                    <label>波动</label>
+                    <input type="number" id="activeSellCancelVariance" value="30" min="0" max="100">
+                </div>
+            </div>
+
+            <div class="param-group compact">
+                <div class="group-header">
+                    <h3>高位挂卖单（被动卖）</h3>
+                    <div class="order-stats">
+                        <span>挂:<span id="passiveSellOrdered">0</span></span>
+                        <span>成:<span id="passiveSellFilled">0</span></span>
+                        <span>撤:<span id="passiveSellCanceled">0</span></span>
+                    </div>
+                </div>
+                <div class="param-row dual">
+                    <label>速度</label>
+                    <input type="number" id="passiveSellRate" value="5" min="0" step="0.1">
+                    <label>波动</label>
+                    <input type="number" id="passiveSellRateVariance" value="20" min="0" max="100">
+                </div>
+                <div class="param-row dual">
+                    <label>撤单</label>
+                    <input type="number" id="passiveSellCancelRate" value="2" min="0">
+                    <label>波动</label>
+                    <input type="number" id="passiveSellCancelVariance" value="20" min="0" max="100">
+                </div>
+            </div>
+
+            <div class="param-group compact">
+                <div class="group-header">
+                    <h3>低位挂买单（被动买）</h3>
+                    <div class="order-stats">
+                        <span>挂:<span id="passiveBuyOrdered">0</span></span>
+                        <span>成:<span id="passiveBuyFilled">0</span></span>
+                        <span>撤:<span id="passiveBuyCanceled">0</span></span>
+                    </div>
+                </div>
+                <div class="param-row dual">
+                    <label>速度</label>
+                    <input type="number" id="passiveBuyRate" value="5" min="0" step="0.1">
+                    <label>波动</label>
+                    <input type="number" id="passiveBuyRateVariance" value="20" min="0" max="100">
+                </div>
+                <div class="param-row dual">
+                    <label>撤单</label>
+                    <input type="number" id="passiveBuyCancelRate" value="2" min="0">
+                    <label>波动</label>
+                    <input type="number" id="passiveBuyCancelVariance" value="20" min="0" max="100">
+                </div>
+            </div>
+
+            <div class="param-group">
+                <h3>运行设置</h3>
+                <div class="param-row dual">
+                    <label>时长</label>
+                    <select id="duration">
+                        <option value="15">15秒</option>
+                        <option value="60">1分钟</option>
+                        <option value="300">5分钟</option>
+                        <option value="0" selected>手动</option>
+                    </select>
+                    <label>起始价</label>
+                    <input type="number" id="startPrice" value="10.00" min="0.01" step="0.01">
+                </div>
+                <div class="param-row dual">
+                    <label>初始量</label>
+                    <input type="number" id="initialDepth" value="10" min="1">
+                    <label>市值(亿)</label>
+                    <input type="number" id="marketCap" value="100" min="1">
+                </div>
+            </div>
+
+            <div class="param-group manual-order">
+                <h3>手动下单</h3>
+                <div class="param-row dual">
+                    <label>价格</label>
+                    <input type="number" id="manualPrice" value="10.00" min="0.01" step="0.01">
+                    <label>手数</label>
+                    <input type="number" id="manualQty" value="100" min="1">
+                </div>
+                <div class="manual-buttons">
+                    <button id="manualBuy" class="btn-buy">买入</button>
+                    <button id="manualSell" class="btn-sell">卖出</button>
+                </div>
+            </div>
+
+            <div class="control-buttons">
+                <button id="btnStart" class="btn-primary">开始</button>
+                <button id="btnPause" class="btn-secondary" disabled>暂停</button>
+                <button id="btnStop" class="btn-danger" disabled>结束</button>
+            </div>
+
+            <div class="timer-display">
+                <span>运行时间: </span>
+                <span id="elapsedTime">00:00</span>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/engine.js"></script>
+    <script src="js/orderflow.js"></script>
+    <script src="js/kline.js"></script>
+    <script src="js/orderbook.js"></script>
+    <script src="js/trades.js"></script>
+    <script src="js/controls.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
